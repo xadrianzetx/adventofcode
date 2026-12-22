@@ -15,50 +15,54 @@ class Between:
 
 @dataclass
 class From:
-    node: str
+    origin: str
     offset_x: int
     offset_y: int
 
 
-def parse(line: str) -> tuple[str, At | Between | From]:
+type Instruction = At | Between | From
+
+
+def parse(line: str) -> tuple[str, Instruction]:
     if "at" in line:
-        line = line.replace(" is at ", ",")
-        point, x, y = line.split(",")
-        return point, At(x=int(x), y=int(y))
+        location, x, y = line.replace(" is at ", ",").split(",")
+        return location, At(x=int(x), y=int(y))
 
     elif "between" in line:
-        line = line.replace(" is between ", ",").replace(" and ", ",")
-        point, a, b = line.split(",")
-        return point, Between(a, b)
+        location, a, b = (
+            line.replace(" is between ", ",").replace(" and ", ",").split(",")
+        )
+        return location, Between(a, b)
 
     else:
-        line = line.replace(" is ", ",").replace(" from ", ",")
-        point, x, y, node = line.split(",")
-        return point, From(node, offset_x=int(x), offset_y=int(y))
+        location, offset_x, offset_y, origin = (
+            line.replace(" is ", ",").replace(" from ", ",").split(",")
+        )
+        return location, From(origin, offset_x=int(offset_x), offset_y=int(offset_y))
 
 
-def solve(nodes: dict[str, At | Between | From], target: str) -> tuple[int, int]:
-    match nodes[target]:
+def coordinates_of(target: str, locations: dict[str, Instruction]) -> tuple[int, int]:
+    match locations[target]:
         case At(x, y):
             return x, y
 
         case Between(a, b):
-            xa, ya = solve(nodes, a)
-            xb, yb = solve(nodes, b)
-            return (xa + xb) // 2, (ya + yb) // 2
+            ax, ay = coordinates_of(a, locations)
+            bx, by = coordinates_of(b, locations)
+            return (ax + bx) // 2, (ay + by) // 2
 
-        case From(node, offset_x, offset_y):
-            xn, yn = solve(nodes, node)
-            return xn + offset_x, yn + offset_y
+        case From(origin, offset_x, offset_y):
+            origin_x, origin_y = coordinates_of(origin, locations)
+            return origin_x + offset_x, origin_y + offset_y
 
 
 with open("input", "r") as file:
     data = file.readlines()
 
-nodes = {}
+locations = {}
 for line in data:
-    point, node = parse(line.strip())
-    nodes[point] = node
+    location, instruction = parse(line.strip())
+    locations[location] = instruction
 
-result = solve(nodes, "SHOVEL")
-print(f"Part 1: {result[0]},{result[1]}")
+coordinates = coordinates_of("SHOVEL", locations)
+print(f"Part 1: {coordinates[0]},{coordinates[1]}")
